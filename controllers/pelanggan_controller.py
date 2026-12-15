@@ -17,12 +17,15 @@ class PelangganController:
     @staticmethod
     def _generate_id_otomatis(repo, awalan="P"):
         angka_terbesar = 0
-        for item in repo.semua():
-            id_str = str(getattr(item, "id", "") or getattr(item, "id_pelanggan", ""))
-            if id_str.startswith(awalan):
-                bagian_angka = id_str[len(awalan) :]
-                if bagian_angka.isdigit():
-                    angka_terbesar = max(angka_terbesar, int(bagian_angka))
+        if repo is not None:
+            for item in repo.semua():
+                id_str = str(
+                    getattr(item, "id", "") or getattr(item, "id_pelanggan", "")
+                )
+                if id_str.startswith(awalan):
+                    bagian_angka = id_str[len(awalan) :]
+                    if bagian_angka.isdigit():
+                        angka_terbesar = max(angka_terbesar, int(bagian_angka))
         return f"{awalan}{angka_terbesar + 1:02d}"
 
     def daftar(self, data: dict):
