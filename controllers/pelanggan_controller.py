@@ -1,32 +1,13 @@
+from controllers.base_controller import BaseController
 from models.pelanggan import Pelanggan
 
 
-def format_rupiah(nilai):
-    return f"Rp{float(nilai):,.0f}".replace(",", ".")
+class PelangganController(BaseController):
+    """Mengatur pendaftaran dan daftar Pelanggan."""
 
-
-class PelangganController:
     def __init__(self, repo, view):
+        super().__init__(view)
         self.repo = repo
-        self.view = view
-
-    @staticmethod
-    def _bersihkan_teks(nilai):
-        return nilai.strip() if isinstance(nilai, str) else ""
-
-    @staticmethod
-    def _generate_id_otomatis(repo, awalan="P"):
-        angka_terbesar = 0
-        if repo is not None:
-            for item in repo.semua():
-                id_str = str(
-                    getattr(item, "id", "") or getattr(item, "id_pelanggan", "")
-                )
-                if id_str.startswith(awalan):
-                    bagian_angka = id_str[len(awalan) :]
-                    if bagian_angka.isdigit():
-                        angka_terbesar = max(angka_terbesar, int(bagian_angka))
-        return f"{awalan}{angka_terbesar + 1:02d}"
 
     def daftar(self, data: dict):
         try:
@@ -42,14 +23,18 @@ class PelangganController:
             no_telepon = self._bersihkan_teks(data.get("no_telepon", ""))
             no_sim = self._bersihkan_teks(data.get("no_sim", ""))
 
-            pelanggan = Pelanggan(id_pelanggan, nama, alamat, no_telepon, no_sim)
+            pelanggan = Pelanggan(
+                id_pelanggan=id_pelanggan,
+                nama=nama,
+                alamat=alamat,
+                no_telepon=no_telepon,
+                no_sim=no_sim,
+            )
             self.repo.tambah(pelanggan)
-            self.view.tampilkan_pesan(f"Pelanggan {pelanggan.nama} berhasil didaftarkan")
-            if hasattr(self.view, "tampilkan_pelanggan"):
-                self.view.tampilkan_pelanggan(pelanggan)
+            self._pesan_sukses(f"Pelanggan {pelanggan.nama} berhasil didaftarkan")
             return pelanggan
         except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+            self._pesan_gagal(e)
             return None
 
     def lihat_pelanggan(self):
@@ -58,5 +43,5 @@ class PelangganController:
             self.view.tampilkan_daftar_pelanggan(daftar)
             return daftar
         except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+            self._pesan_gagal(e)
             return []
