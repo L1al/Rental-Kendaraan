@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Laporan & Denda - Sistem Rental Kendaraan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Laporan Operasional & Daftar Denda</h1>
+</div>
+
+{% set lap = laporan or {} %}
+<div class="grid-cards">
+  <div class="card">
+    <div class="stat-label">Total Transaksi Sewa</div>
+    <div class="stat-value">{{ lap.get('total_sewa', 0) }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Sewa Berjalan</div>
+    <div class="stat-value">{{ lap.get('sewa_berjalan', 0) }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Total Pendapatan</div>
+    <div class="stat-value">{{ lap.get('total_pendapatan', 0) | rupiah }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Total Denda</div>
+    <div class="stat-value">{{ lap.get('total_denda', 0) | rupiah }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Kendaraan Paling Sering Disewa</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Peringkat</th>
+          <th>Nama Kendaraan</th>
+          <th>Jumlah Disewa</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for nama_kendaraan, jumlah in lap.get('kendaraan_terpopuler', []) %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ nama_kendaraan }}</td>
+          <td>{{ jumlah }} kali</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="text-muted">Belum ada data kendaraan terpopuler.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Daftar Denda</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID Denda</th>
+          <th>Jenis Denda</th>
+          <th>Nominal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in daftar_denda or [] %}
+        <tr>
+          <td>{{ d.id }}</td>
+          <td>{{ d.jenis | capitalize }}</td>
+          <td>{{ d.nominal | rupiah }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="text-muted">Belum ada data denda.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Sistem Rental Kendaraan{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">Rental Kendaraan</a>
+    <div class="nav-links">
+      <a href="/">Dashboard</a>
+      <a href="/kendaraan">Kendaraan</a>
+      <a href="/pelanggan">Pelanggan</a>
+      <a href="/reservasi">Reservasi</a>
+      <a href="/sewa">Sewa & Pengembalian</a>
+      <a href="/pembayaran">Pembayaran</a>
+      <a href="/perawatan">Perawatan</a>
+      <a href="/laporan">Laporan & Denda</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category in ['success', 'danger'] else 'success' }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% if pesan %}
+      <div class="alert alert-{{ level if level in ['success', 'danger'] else 'success' }}">
+        {{ pesan }}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

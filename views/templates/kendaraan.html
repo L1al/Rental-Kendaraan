@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Data Kendaraan - Sistem Rental Kendaraan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Manajemen Kendaraan</h1>
+</div>
+
+<div class="card">
+  <h2>Tambah Kendaraan Baru</h2>
+  <form action="/kendaraan/tambah" method="POST">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="jenis">Jenis Kendaraan *</label>
+        <select id="jenis" name="jenis" required onchange="toggleJenisFields()">
+          <option value="mobil">Mobil</option>
+          <option value="motor">Motor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="id_kendaraan">ID Kendaraan (Opsional)</label>
+        <input type="text" id="id_kendaraan" name="id_kendaraan" placeholder="Otomatis, mis. K01" />
+      </div>
+      <div class="form-group">
+        <label for="plat_nomor">Plat Nomor *</label>
+        <input type="text" id="plat_nomor" name="plat_nomor" placeholder="DT 1234 AB" required />
+      </div>
+      <div class="form-group">
+        <label for="merek">Merek *</label>
+        <input type="text" id="merek" name="merek" placeholder="Toyota Avanza" required />
+      </div>
+      <div class="form-group">
+        <label for="tahun">Tahun *</label>
+        <input type="number" id="tahun" name="tahun" placeholder="2023" required />
+      </div>
+      <div class="form-group">
+        <label for="harga_per_hari">Harga per Hari (Rp) *</label>
+        <input type="number" id="harga_per_hari" name="harga_per_hari" placeholder="350000" required />
+      </div>
+
+      <!-- Field khusus Mobil -->
+      <div class="form-group field-mobil">
+        <label for="jumlah_kursi">Jumlah Kursi (Mobil)</label>
+        <input type="number" id="jumlah_kursi" name="jumlah_kursi" placeholder="7" />
+      </div>
+      <div class="form-group field-mobil">
+        <label for="transmisi">Transmisi (Mobil)</label>
+        <select id="transmisi" name="transmisi">
+          <option value="Manual">Manual</option>
+          <option value="Automatic">Automatic</option>
+        </select>
+      </div>
+
+      <!-- Field khusus Motor -->
+      <div class="form-group field-motor" style="display:none;">
+        <label for="kapasitas_cc">Kapasitas CC (Motor)</label>
+        <input type="number" id="kapasitas_cc" name="kapasitas_cc" placeholder="150" />
+      </div>
+      <div class="form-group field-motor" style="display:none;">
+        <label for="jenis_motor">Jenis Motor (Motor)</label>
+        <input type="text" id="jenis_motor" name="jenis_motor" placeholder="Matic / Sport / Bebek" />
+      </div>
+    </div>
+    <div class="mt-1">
+      <button type="submit" class="btn btn-primary">Simpan Kendaraan</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Daftar Kendaraan</h2>
+  <form action="/kendaraan" method="GET" class="filter-bar">
+    <div class="form-group">
+      <label for="filter_jenis">Filter Jenis</label>
+      <select id="filter_jenis" name="jenis">
+        <option value="" {% if not request.args.get('jenis') %}selected{% endif %}>Semua Jenis</option>
+        <option value="Mobil" {% if request.args.get('jenis') == 'Mobil' %}selected{% endif %}>Mobil</option>
+        <option value="Motor" {% if request.args.get('jenis') == 'Motor' %}selected{% endif %}>Motor</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="filter_tersedia">Ketersediaan</label>
+      <select id="filter_tersedia" name="tersedia">
+        <option value="" {% if not request.args.get('tersedia') %}selected{% endif %}>Semua Status</option>
+        <option value="1" {% if request.args.get('tersedia') == '1' %}selected{% endif %}>Hanya Tersedia</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Terapkan Filter</button>
+    <a href="/kendaraan" class="btn btn-secondary">Reset</a>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Jenis</th>
+          <th>Plat Nomor</th>
+          <th>Merek</th>
+          <th>Tahun</th>
+          <th>Spesifikasi</th>
+          <th>Tarif / Hari</th>
+          <th>Status</th>
+          <th>Ubah Data</th>
+          <th>Hapus</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k in daftar_kendaraan or [] %}
+        <tr>
+          <td>{{ k.id }}</td>
+          <td>{{ k.jenis }}</td>
+          <td><strong>{{ k.plat_nomor }}</strong></td>
+          <td>{{ k.merek }}</td>
+          <td>{{ k.tahun }}</td>
+          <td>
+            {% if k.jenis == 'Mobil' %}
+              {{ k.jumlah_kursi }} kursi, {{ k.transmisi }}
+            {% else %}
+              {{ k.kapasitas_cc }} cc, {{ k.jenis_motor }}
+            {% endif %}
+          </td>
+          <td>{{ k.harga_per_hari | rupiah }}</td>
+          <td><span class="badge badge-{{ k.status }}">{{ k.status }}</span></td>
+          <td>
+            <form action="/kendaraan/{{ k.id }}/ubah" method="POST" class="inline-form">
+              <input type="text" name="merek" placeholder="Merek baru" style="width:110px;" />
+              <input type="number" name="tahun" placeholder="Tahun" style="width:75px;" />
+              <input type="number" name="harga_per_hari" placeholder="Tarif baru" style="width:105px;" />
+              <button type="submit" class="btn btn-secondary btn-sm">Ubah</button>
+            </form>
+          </td>
+          <td>
+            <form action="/kendaraan/{{ k.id }}/hapus" method="POST" onsubmit="return confirm('Hapus kendaraan {{ k.plat_nomor }}?');">
+              <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="10" class="text-muted">Belum ada data kendaraan.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  function toggleJenisFields() {
+    const jenis = document.getElementById('jenis').value;
+    document.querySelectorAll('.field-mobil').forEach(el => {
+      el.style.display = jenis === 'mobil' ? 'flex' : 'none';
+    });
+    document.querySelectorAll('.field-motor').forEach(el => {
+      el.style.display = jenis === 'motor' ? 'flex' : 'none';
+    });
+  }
+</script>
+{% endblock %}
