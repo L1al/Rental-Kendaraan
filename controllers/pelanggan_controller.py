@@ -1,50 +1,47 @@
 from models.pelanggan import Pelanggan
 
 
+def format_rupiah(nilai):
+    return f"Rp{float(nilai):,.0f}".replace(",", ".")
+
+
 class PelangganController:
-    def __init__(self, repo_pelanggan, view):
-        self.repo_pelanggan = repo_pelanggan
+    def __init__(self, repo, view):
+        self.repo = repo
         self.view = view
 
     @staticmethod
     def _bersihkan_teks(nilai):
         return nilai.strip() if isinstance(nilai, str) else ""
 
-    def tambah_pelanggan(
-        self, id_pelanggan, nama, alamat, no_telepon, no_sim
-    ):
-        try:
-            pelanggan = Pelanggan(
-                self._bersihkan_teks(id_pelanggan),
-                self._bersihkan_teks(nama),
-                self._bersihkan_teks(alamat),
-                self._bersihkan_teks(no_telepon),
-                self._bersihkan_teks(no_sim),
-            )
-            self.repo_pelanggan.tambah(pelanggan)
-            self.view.tampilkan_pesan(
-                f"Berhasil menambah pelanggan {pelanggan.nama}"
-            )
-            if hasattr(self.view, "tampilkan_pelanggan"):
-                self.view.tampilkan_pelanggan(pelanggan)
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+    @staticmethod
+    def _generate_id_otomatis(repo, awalan="P"):
+        angka_terbesar = 0
+        for item in repo.semua():
+            id_str = str(getattr(item, "id", "") or getattr(item, "id_pelanggan", ""))
+            if id_str.startswith(awalan):
+                bagian_angka = id_str[len(awalan) :]
+                if bagian_angka.isdigit():
+                    angka_terbesar = max(angka_terbesar, int(bagian_angka))
+        return f"{awalan}{angka_terbesar + 1:02d}"
 
-    def lihat_semua_pelanggan(self):
+    def daftar(self, data: dict):
         try:
-            daftar = self.repo_pelanggan.semua()
-            if hasattr(self.view, "tampilkan_daftar_pelanggan"):
-                self.view.tampilkan_daftar_pelanggan(daftar)
-            return daftar
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
-            return []
+            if not isinstance(data, dict):
+                raise ValueError("Data pelanggan tidak valid")
 
-    def cari_pelanggan(self, id_pelanggan):
-        try:
-            pelanggan = self.repo_pelanggan.cari(
-                self._bersihkan_teks(id_pelanggan)
+            id_input = self._bersihkan_teks(data.get("id_pelanggan", ""))
+            id_pelanggan = (
+                id_input if id_input else self._generate_id_otomatis(self.repo, "P")
             )
+            nama = self._bersihkan_teks(data.get("nama", ""))
+            alamat = self._bersihkan_teks(data.get("alamat", ""))
+            no_telepon = self._bersihkan_teks(data.get("no_telepon", ""))
+            no_sim = self._bersihkan_teks(data.get("no_sim", ""))
+
+            pelanggan = Pelanggan(id_pelanggan, nama, alamat, no_telepon, no_sim)
+            self.repo.tambah(pelanggan)
+            self.view.tampilkan_pesan(f"Pelanggan {pelanggan.nama} berhasil didaftarkan")
             if hasattr(self.view, "tampilkan_pelanggan"):
                 self.view.tampilkan_pelanggan(pelanggan)
             return pelanggan
@@ -52,54 +49,11 @@ class PelangganController:
             self.view.tampilkan_pesan(f"Gagal: {e}")
             return None
 
-    def ubah_pelanggan(
-        self, id_pelanggan, nama, alamat, no_telepon, no_sim
-    ):
+    def lihat_pelanggan(self):
         try:
-            pelanggan = self.repo_pelanggan.cari(
-                self._bersihkan_teks(id_pelanggan)
-            )
-            nama_bersih = self._bersihkan_teks(nama)
-            alamat_bersih = self._bersihkan_teks(alamat)
-            telepon_bersih = self._bersihkan_teks(no_telepon)
-            sim_bersih = self._bersihkan_teks(no_sim)
-
-            # Validasi lewat konstruktor sementara agar aturan validasi Pelanggan tetap terjaga
-            Pelanggan(
-                pelanggan.id_pelanggan
-                if hasattr(pelanggan, "id_pelanggan")
-                else self._bersihkan_teks(id_pelanggan),
-                nama_bersih,
-                alamat_bersih,
-                telepon_bersih,
-                sim_bersih,
-            )
-
-            if hasattr(pelanggan, "nama"):
-                pelanggan.nama = nama_bersih
-            if hasattr(pelanggan, "alamat"):
-                pelanggan.alamat = alamat_bersih
-            if hasattr(pelanggan, "no_telepon"):
-                pelanggan.no_telepon = telepon_bersih
-            if hasattr(pelanggan, "no_sim"):
-                pelanggan.no_sim = sim_bersih
-
-            self.repo_pelanggan.ubah(pelanggan)
-            self.view.tampilkan_pesan(
-                f"Data pelanggan {id_pelanggan} berhasil diperbarui"
-            )
-            if hasattr(self.view, "tampilkan_pelanggan"):
-                self.view.tampilkan_pelanggan(pelanggan)
+            daftar = self.repo.semua()
+            self.view.tampilkan_daftar_pelanggan(daftar)
+            return daftar
         except ValueError as e:
             self.view.tampilkan_pesan(f"Gagal: {e}")
-
-    def hapus_pelanggan(self, id_pelanggan):
-        try:
-            id_bersih = self._bersihkan_teks(id_pelanggan)
-            self.repo_pelanggan.cari(id_bersih)
-            self.repo_pelanggan.hapus(id_bersih)
-            self.view.tampilkan_pesan(
-                f"Pelanggan {id_bersih} berhasil dihapus"
-            )
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+            return []
