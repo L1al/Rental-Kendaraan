@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Rental Kendaraan{% endblock %}
+{% block content %}
+{% set lap = laporan or {} %}
+<div class="page-header">
+  <h1>Dashboard Rental Kendaraan</h1>
+  <a class="btn btn-primary" href="/laporan">Lihat Laporan Lengkap</a>
+</div>
+
+<div class="grid-4">
+  <div class="card">
+    <div class="muted">Total Kendaraan</div>
+    <h2>{{ lap.get('jumlah_kendaraan', 0) }}</h2>
+  </div>
+  <div class="card">
+    <div class="muted">Kendaraan Tersedia</div>
+    <h2>{{ lap.get('kendaraan_tersedia', 0) }}</h2>
+  </div>
+  <div class="card">
+    <div class="muted">Sewa Berjalan</div>
+    <h2>{{ lap.get('sewa_berjalan', 0) }}</h2>
+  </div>
+  <div class="card">
+    <div class="muted">Total Pendapatan</div>
+    <h2>{{ lap.get('total_pendapatan', 0) | rupiah }}</h2>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top: 16px;">
+  <div class="card">
+    <h2>Ringkasan Operasional</h2>
+    <table>
+      <tbody>
+        <tr><th>Jumlah Pelanggan</th><td>{{ lap.get('jumlah_pelanggan', 0) }}</td></tr>
+        <tr><th>Total Transaksi Sewa</th><td>{{ lap.get('total_sewa', 0) }}</td></tr>
+        <tr><th>Total Denda</th><td>{{ lap.get('total_denda', 0) | rupiah }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Kendaraan Terpopuler</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Kendaraan</th>
+          <th>Jumlah Sewa</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in lap.get('kendaraan_terpopuler', []) %}
+        <tr>
+          <td>{{ item[0] }}</td>
+          <td>{{ item[1] }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="2" class="muted">Belum ada data kendaraan terpopuler.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

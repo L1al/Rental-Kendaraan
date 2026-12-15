@@ -1,113 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Reservasi - Sistem Rental Kendaraan{% endblock %}
-
+{% block title %}Reservasi - Rental Kendaraan{% endblock %}
 {% block content %}
 <div class="page-header">
   <h1>Reservasi Kendaraan</h1>
 </div>
 
-<div class="card">
-  <h2>Buat Reservasi Baru</h2>
-  <form action="/reservasi/buat" method="POST">
-    <div class="form-grid">
+<div class="grid-2">
+  <div class="card">
+    <h2>Buat Reservasi</h2>
+    <form method="post" action="/reservasi/buat">
       <div class="form-group">
         <label for="id_reservasi">ID Reservasi (Opsional)</label>
-        <input type="text" id="id_reservasi" name="id_reservasi" placeholder="Otomatis, mis. R01" />
+        <input id="id_reservasi" name="id_reservasi" type="text" placeholder="Contoh: R01">
       </div>
       <div class="form-group">
-        <label for="id_pelanggan">ID Pelanggan *</label>
-        {% if daftar_pelanggan %}
-        <select id="id_pelanggan" name="id_pelanggan" required>
-          <option value="">-- Pilih Pelanggan --</option>
-          {% for p in daftar_pelanggan %}
-          <option value="{{ p.id }}">{{ p.id }} - {{ p.nama }}</option>
-          {% endfor %}
-        </select>
-        {% else %}
-        <input type="text" id="id_pelanggan" name="id_pelanggan" placeholder="Contoh: P01" required />
-        {% endif %}
+        <label for="id_pelanggan">ID Pelanggan</label>
+        <input id="id_pelanggan" name="id_pelanggan" type="text" required>
       </div>
       <div class="form-group">
-        <label for="id_kendaraan">ID Kendaraan *</label>
-        {% if daftar_kendaraan %}
-        <select id="id_kendaraan" name="id_kendaraan" required>
-          <option value="">-- Pilih Kendaraan --</option>
-          {% for k in daftar_kendaraan %}
-          <option value="{{ k.id }}">{{ k.id }} - {{ k.plat_nomor }} ({{ k.merek }} | {{ k.status }})</option>
-          {% endfor %}
-        </select>
-        {% else %}
-        <input type="text" id="id_kendaraan" name="id_kendaraan" placeholder="Contoh: K01" required />
-        {% endif %}
+        <label for="id_kendaraan">ID Kendaraan</label>
+        <input id="id_kendaraan" name="id_kendaraan" type="text" required>
       </div>
       <div class="form-group">
-        <label for="tgl_mulai">Tanggal Mulai *</label>
-        <input type="date" id="tgl_mulai" name="tgl_mulai" required />
+        <label for="tgl_mulai">Tanggal Mulai</label>
+        <input id="tgl_mulai" name="tgl_mulai" type="date" required>
       </div>
       <div class="form-group">
-        <label for="tgl_selesai">Tanggal Selesai *</label>
-        <input type="date" id="tgl_selesai" name="tgl_selesai" required />
+        <label for="tgl_selesai">Tanggal Selesai</label>
+        <input id="tgl_selesai" name="tgl_selesai" type="date" required>
       </div>
-    </div>
-    <div class="mt-1">
       <button type="submit" class="btn btn-primary">Buat Reservasi</button>
-    </div>
-  </form>
-</div>
+    </form>
+  </div>
 
-{% if reservasi %}
-<div class="card">
-  <h2>Detail Reservasi Terakhir</h2>
-  <p><strong>ID:</strong> {{ reservasi.id }} | <strong>Pelanggan:</strong> {{ reservasi.pelanggan.nama }} | <strong>Kendaraan:</strong> {{ reservasi.kendaraan.plat_nomor }} ({{ reservasi.kendaraan.merek }})</p>
-  <p><strong>Periode:</strong> {{ reservasi.tgl_mulai | tanggal }} s.d. {{ reservasi.tgl_selesai | tanggal }} ({{ reservasi.jumlah_hari() }} hari) | <strong>Estimasi Biaya:</strong> {{ reservasi.estimasi_biaya() | rupiah }} | <span class="badge badge-{{ reservasi.status }}">{{ reservasi.status }}</span></p>
-</div>
-{% endif %}
-
-<div class="card">
-  <h2>Daftar Reservasi</h2>
-  <div class="table-wrap">
+  <div class="card">
+    <h2>Daftar Reservasi</h2>
     <table>
       <thead>
         <tr>
           <th>ID</th>
-          <th>Tgl Pesan</th>
           <th>Pelanggan</th>
           <th>Kendaraan</th>
           <th>Periode</th>
-          <th>Durasi</th>
-          <th>Estimasi Biaya</th>
+          <th>Hari</th>
+          <th>Estimasi</th>
           <th>Status</th>
           <th>Aksi</th>
         </tr>
       </thead>
       <tbody>
-        {% for r in daftar_reservasi or [] %}
+        {% for r in daftar_reservasi %}
+        {% set rid = r.id if r.id is defined else r.id_reservasi %}
+        {% set rst = (r.status or '') | lower %}
         <tr>
-          <td>{{ r.id }}</td>
-          <td>{{ r.tgl_pesan | tanggal }}</td>
-          <td>{{ r.pelanggan.nama }} ({{ r.pelanggan.id }})</td>
-          <td>{{ r.kendaraan.plat_nomor }} - {{ r.kendaraan.merek }}</td>
-          <td>{{ r.tgl_mulai | tanggal }} s.d. {{ r.tgl_selesai | tanggal }}</td>
-          <td>{{ r.jumlah_hari() }} hari</td>
+          <td>{{ rid }}</td>
+          <td>{{ r.pelanggan.nama if r.pelanggan else '-' }}</td>
+          <td>{{ r.kendaraan.plat_nomor if r.kendaraan else '-' }}</td>
+          <td>{{ r.tgl_mulai | tanggal }} - {{ r.tgl_selesai | tanggal }}</td>
+          <td>{{ r.jumlah_hari }}</td>
           <td>{{ r.estimasi_biaya() | rupiah }}</td>
-          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+          <td><span class="badge badge-{{ rst }}">{{ r.status }}</span></td>
           <td>
-            {% if r.status == 'aktif' %}
-            <form action="/reservasi/{{ r.id }}/batal" method="POST" onsubmit="return confirm('Batalkan reservasi {{ r.id }}?');">
-              <button type="submit" class="btn btn-danger btn-sm">Batalkan</button>
+            <form method="post" action="/reservasi/{{ rid }}/batal" style="display:inline;">
+              <button type="submit" class="btn btn-danger btn-sm">Batal</button>
             </form>
-            {% else %}
-            <span class="text-muted">-</span>
-            {% endif %}
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="9" class="text-muted">Belum ada data reservasi.</td>
+          <td colspan="8" class="muted">Belum ada data reservasi.</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+{% if reservasi %}
+<div class="card" style="margin-top: 16px;">
+  <h2>Rincian Reservasi Terpilih</h2>
+  <p><strong>ID:</strong> {{ reservasi.id if reservasi.id is defined else reservasi.id_reservasi }}</p>
+  <p><strong>Pelanggan:</strong> {{ reservasi.pelanggan.nama if reservasi.pelanggan else '-' }}</p>
+  <p><strong>Kendaraan:</strong> {{ reservasi.kendaraan.plat_nomor if reservasi.kendaraan else '-' }} ({{ reservasi.kendaraan.merek if reservasi.kendaraan else '-' }})</p>
+  <p><strong>Periode:</strong> {{ reservasi.tgl_mulai | tanggal }} s.d. {{ reservasi.tgl_selesai | tanggal }} ({{ reservasi.jumlah_hari }} hari)</p>
+  <p><strong>Estimasi Biaya:</strong> {{ reservasi.estimasi_biaya() | rupiah }}</p>
+  <p><strong>Status:</strong> {{ reservasi.status }}</p>
+</div>
+{% endif %}
 {% endblock %}

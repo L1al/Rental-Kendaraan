@@ -1,58 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Sewa & Pengembalian - Sistem Rental Kendaraan{% endblock %}
-
+{% block title %}Sewa & Pengembalian - Rental Kendaraan{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h1>Transaksi Sewa & Pengembalian</h1>
+  <h1>Transaksi Sewa &amp; Pengembalian</h1>
 </div>
 
-<div class="card">
-  <h2>Proses Pengambilan Kendaraan (Mulai Sewa)</h2>
-  <form action="/sewa/proses" method="POST">
-    <div class="form-grid">
+<div class="grid-2">
+  <div class="card">
+    <h2>Proses Pengambilan Kendaraan (Mulai Sewa)</h2>
+    <form method="post" action="/sewa/proses">
       <div class="form-group">
-        <label for="id_reservasi">ID Reservasi Aktif *</label>
-        {% if daftar_reservasi %}
-        <select id="id_reservasi" name="id_reservasi" required>
-          <option value="">-- Pilih Reservasi --</option>
-          {% for r in daftar_reservasi %}
-            {% if r.status == 'aktif' %}
-            <option value="{{ r.id }}">{{ r.id }} - {{ r.pelanggan.nama }} ({{ r.kendaraan.plat_nomor }})</option>
-            {% endif %}
-          {% endfor %}
-        </select>
-        {% else %}
-        <input type="text" id="id_reservasi" name="id_reservasi" placeholder="Contoh: R01" required />
-        {% endif %}
+        <label for="id_reservasi">ID Reservasi Aktif</label>
+        <input id="id_reservasi" name="id_reservasi" type="text" required>
       </div>
       <div class="form-group">
-        <label for="pegawai_nama">Nama Pegawai *</label>
-        <input type="text" id="pegawai_nama" name="pegawai_nama" placeholder="Nama petugas" required />
+        <label for="pegawai_nama">Nama Pegawai</label>
+        <input id="pegawai_nama" name="pegawai_nama" type="text" required>
       </div>
       <div class="form-group">
-        <label for="tgl_ambil">Tanggal Ambil (Opsional, default hari ini)</label>
-        <input type="date" id="tgl_ambil" name="tgl_ambil" />
+        <label for="tgl_ambil">Tanggal Ambil (Opsional)</label>
+        <input id="tgl_ambil" name="tgl_ambil" type="date">
       </div>
-    </div>
-    <div class="mt-1">
-      <button type="submit" class="btn btn-primary">Proses Sewa</button>
-    </div>
-  </form>
-</div>
+      <button type="submit" class="btn btn-primary">Proses Mulai Sewa</button>
+    </form>
+  </div>
 
-<div class="card">
-  <h2>Daftar Transaksi Sewa</h2>
-  <div class="table-wrap">
+  <div class="card">
+    <h2>Daftar Transaksi Sewa</h2>
     <table>
       <thead>
         <tr>
           <th>ID Sewa</th>
-          <th>Reservasi</th>
           <th>Pelanggan</th>
           <th>Kendaraan</th>
-          <th>Petugas</th>
-          <th>Tgl Ambil</th>
-          <th>Tgl Kembali</th>
           <th>Total Sewa</th>
           <th>Denda</th>
           <th>Dibayar</th>
@@ -62,34 +42,28 @@
         </tr>
       </thead>
       <tbody>
-        {% for s in daftar_sewa or [] %}
+        {% for s in daftar_sewa %}
+        {% set sid = s.id if s.id is defined else s.id_sewa %}
+        {% set sst = (s.status or '') | lower %}
         <tr>
-          <td><strong>{{ s.id }}</strong></td>
-          <td>{{ s.reservasi.id }}</td>
-          <td>{{ s.pelanggan.nama }}</td>
-          <td>{{ s.kendaraan.plat_nomor }} ({{ s.kendaraan.merek }})</td>
-          <td>{{ s.pegawai_nama }}</td>
-          <td>{{ s.tgl_ambil | tanggal }}</td>
-          <td>{{ s.tgl_kembali | tanggal if s.tgl_kembali else '-' }}</td>
+          <td>{{ sid }}</td>
+          <td>{{ s.pelanggan.nama if s.pelanggan else '-' }}</td>
+          <td>{{ s.kendaraan.merek if s.kendaraan else '-' }}</td>
           <td>{{ s.hitung_total() | rupiah }}</td>
           <td>{{ s.total_denda() | rupiah }}</td>
           <td>{{ s.total_dibayar() | rupiah }}</td>
-          <td><strong>{{ s.sisa_tagihan() | rupiah }}</strong></td>
-          <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
+          <td>{{ s.sisa_tagihan() | rupiah }}</td>
+          <td><span class="badge badge-{{ sst }}">{{ s.status }}</span></td>
           <td>
-            {% if s.status == 'berjalan' %}
-            <form action="/sewa/{{ s.id }}/kembali" method="POST" class="inline-form">
-              <input type="date" name="tgl_kembali" title="Tanggal kembali (opsional)" />
-              <button type="submit" class="btn btn-primary btn-sm">Kembalikan</button>
+            <form method="post" action="/sewa/{{ sid }}/kembali" style="display:flex; gap:6px; align-items:center;">
+              <input name="tgl_kembali" type="date" style="width:auto; padding:4px 6px;">
+              <button type="submit" class="btn btn-sm">Kembalikan</button>
             </form>
-            {% else %}
-            <span class="text-muted">Selesai</span>
-            {% endif %}
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="13" class="text-muted">Belum ada transaksi sewa.</td>
+          <td colspan="9" class="muted">Belum ada data sewa.</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -19,14 +19,10 @@ def _tanggal_iso(nilai) -> str:
         return nilai.isoformat()
     return str(nilai)[:10]
 
+
 class ConsoleView(BaseView):
     def _fmt_tgl(self, nilai) -> str:
         return _tanggal_iso(nilai)
-
-    def _fmt_tgl(self, nilai) -> str:
-        if not nilai:
-            return "-"
-        return tanggal(nilai, fmt="%Y-%m-%d")
 
     def tampilkan_pesan(self, pesan: str) -> None:
         teks = str(pesan)
@@ -62,8 +58,8 @@ class ConsoleView(BaseView):
         ken = getattr(reservasi, "kendaraan", None)
         nama_pel = getattr(pel, "nama", "-") if pel else "-"
         info_ken = f"{getattr(ken, 'plat_nomor', '-')} ({getattr(ken, 'merek', '-')})" if ken else "-"
-        tgl_mulai = _tanggal_iso(getattr(reservasi, "tgl_mulai", None))
-        tgl_selesai = _tanggal_iso(getattr(reservasi, "tgl_selesai", None))
+        tgl_mulai = self._fmt_tgl(getattr(reservasi, "tgl_mulai", None))
+        tgl_selesai = self._fmt_tgl(getattr(reservasi, "tgl_selesai", None))
         estimasi = reservasi.estimasi_biaya() if hasattr(reservasi, "estimasi_biaya") else 0
         status = getattr(reservasi, "status", "-")
         print(f"ID          : {rid}")
@@ -97,8 +93,8 @@ class ConsoleView(BaseView):
             ken = getattr(r, "kendaraan", None)
             nama_pel = getattr(pel, "nama", "-") if pel else "-"
             plat = getattr(ken, "plat_nomor", "-") if ken else "-"
-            mulai = _tanggal_iso(getattr(r, "tgl_mulai", None))
-            selesai = _tanggal_iso(getattr(r, "tgl_selesai", None))
+            mulai = self._fmt_tgl(getattr(r, "tgl_mulai", None))
+            selesai = self._fmt_tgl(getattr(r, "tgl_selesai", None))
             status = getattr(r, "status", "-")
             print(f"- [{rid}] {nama_pel} | {plat} | {mulai} s.d. {selesai} | Status: {status}")
 
@@ -125,7 +121,7 @@ class ConsoleView(BaseView):
             return
         for b in daftar:
             bid = getattr(b, "id", getattr(b, "id_bayar", "-"))
-            tgl = _tanggal_iso(getattr(b, "tgl_bayar", None))
+            tgl = self._fmt_tgl(getattr(b, "tgl_bayar", None))
             metode = getattr(b, "metode", "-")
             jumlah = _rupiah(getattr(b, "jumlah", 0))
             print(f"- [{bid}] {tgl} | {metode} | {jumlah}")
@@ -152,7 +148,7 @@ class ConsoleView(BaseView):
             return
         for m in daftar:
             mid = getattr(m, "id", getattr(m, "id_perawatan", "-"))
-            tgl = _tanggal_iso(getattr(m, "tanggal", None))
+            tgl = self._fmt_tgl(getattr(m, "tanggal", None))
             jenis = getattr(m, "jenis", "-")
             biaya = _rupiah(getattr(m, "biaya", 0))
             print(f"- [{mid}] {tgl} | {jenis} | {biaya}")

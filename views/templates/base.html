@@ -1,41 +1,39 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Sistem Rental Kendaraan{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Rental Kendaraan{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <nav class="navbar">
-    <a href="/" class="brand">Rental Kendaraan</a>
+    <a class="brand" href="/">Rental Kendaraan</a>
     <div class="nav-links">
       <a href="/">Dashboard</a>
       <a href="/kendaraan">Kendaraan</a>
       <a href="/pelanggan">Pelanggan</a>
       <a href="/reservasi">Reservasi</a>
-      <a href="/sewa">Sewa & Pengembalian</a>
+      <a href="/sewa">Sewa</a>
       <a href="/pembayaran">Pembayaran</a>
       <a href="/perawatan">Perawatan</a>
-      <a href="/laporan">Laporan & Denda</a>
+      <a href="/laporan">Laporan</a>
     </div>
   </nav>
 
   <main class="container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category if category in ['success', 'danger'] else 'success' }}">
-            {{ message }}
-          </div>
+    {% with flashes = get_flashed_messages(with_categories=true) %}
+      {% if flashes %}
+        {% for kategori, isi in flashes %}
+          {% set kelas = 'alert-danger' if (kategori == 'danger' or isi.startswith('Gagal:')) else 'alert-success' %}
+          <div class="alert {{ kelas }}">{{ isi }}</div>
         {% endfor %}
       {% endif %}
     {% endwith %}
 
     {% if pesan %}
-      <div class="alert alert-{{ level if level in ['success', 'danger'] else 'success' }}">
-        {{ pesan }}
-      </div>
+      {% set kelas_view = 'alert-danger' if (level == 'danger' or pesan.startswith('Gagal:')) else 'alert-success' %}
+      <div class="alert {{ kelas_view }}">{{ pesan }}</div>
     {% endif %}
 
     {% block content %}{% endblock %}

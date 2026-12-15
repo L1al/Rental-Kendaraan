@@ -1,80 +1,85 @@
 {% extends "base.html" %}
-{% block title %}Laporan & Denda - Sistem Rental Kendaraan{% endblock %}
-
+{% block title %}Laporan & Denda - Rental Kendaraan{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Laporan Operasional & Daftar Denda</h1>
-</div>
-
 {% set lap = laporan or {} %}
-<div class="grid-cards">
+<div class="page-header">
+  <h1>Laporan &amp; Denda</h1>
+</div>
+
+<div class="grid-4" style="margin-bottom: 16px;">
   <div class="card">
-    <div class="stat-label">Total Transaksi Sewa</div>
-    <div class="stat-value">{{ lap.get('total_sewa', 0) }}</div>
+    <div class="muted">Total Sewa</div>
+    <h2>{{ lap.get('total_sewa', 0) }}</h2>
   </div>
   <div class="card">
-    <div class="stat-label">Sewa Berjalan</div>
-    <div class="stat-value">{{ lap.get('sewa_berjalan', 0) }}</div>
+    <div class="muted">Sewa Berjalan</div>
+    <h2>{{ lap.get('sewa_berjalan', 0) }}</h2>
   </div>
   <div class="card">
-    <div class="stat-label">Total Pendapatan</div>
-    <div class="stat-value">{{ lap.get('total_pendapatan', 0) | rupiah }}</div>
+    <div class="muted">Total Pendapatan</div>
+    <h2>{{ lap.get('total_pendapatan', 0) | rupiah }}</h2>
   </div>
   <div class="card">
-    <div class="stat-label">Total Denda</div>
-    <div class="stat-value">{{ lap.get('total_denda', 0) | rupiah }}</div>
+    <div class="muted">Total Denda</div>
+    <h2>{{ lap.get('total_denda', 0) | rupiah }}</h2>
   </div>
 </div>
 
-<div class="card">
-  <h2>Kendaraan Paling Sering Disewa</h2>
-  <div class="table-wrap">
+<div class="grid-2">
+  <div class="card">
+    <h2>Ringkasan Armada &amp; Pelanggan</h2>
+    <table>
+      <tbody>
+        <tr><th>Jumlah Kendaraan</th><td>{{ lap.get('jumlah_kendaraan', 0) }}</td></tr>
+        <tr><th>Kendaraan Tersedia</th><td>{{ lap.get('kendaraan_tersedia', 0) }}</td></tr>
+        <tr><th>Jumlah Pelanggan</th><td>{{ lap.get('jumlah_pelanggan', 0) }}</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top: 18px;">Kendaraan Terpopuler</h3>
     <table>
       <thead>
         <tr>
-          <th>Peringkat</th>
-          <th>Nama Kendaraan</th>
-          <th>Jumlah Disewa</th>
+          <th>Kendaraan</th>
+          <th>Jumlah Sewa</th>
         </tr>
       </thead>
       <tbody>
-        {% for nama_kendaraan, jumlah in lap.get('kendaraan_terpopuler', []) %}
+        {% for item in lap.get('kendaraan_terpopuler', []) %}
         <tr>
-          <td>{{ loop.index }}</td>
-          <td>{{ nama_kendaraan }}</td>
-          <td>{{ jumlah }} kali</td>
+          <td>{{ item[0] }}</td>
+          <td>{{ item[1] }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="text-muted">Belum ada data kendaraan terpopuler.</td>
+          <td colspan="2" class="muted">Belum ada data kendaraan terpopuler.</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</div>
 
-<div class="card">
-  <h2>Daftar Denda</h2>
-  <div class="table-wrap">
+  <div class="card">
+    <h2>Daftar Denda</h2>
     <table>
       <thead>
         <tr>
           <th>ID Denda</th>
-          <th>Jenis Denda</th>
+          <th>Jenis</th>
           <th>Nominal</th>
         </tr>
       </thead>
       <tbody>
-        {% for d in daftar_denda or [] %}
+        {% for d in daftar_denda %}
+        {% set did = d.id if d.id is defined else d.id_denda %}
         <tr>
-          <td>{{ d.id }}</td>
-          <td>{{ d.jenis | capitalize }}</td>
+          <td>{{ did }}</td>
+          <td>{{ d.jenis }}</td>
           <td>{{ d.nominal | rupiah }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="text-muted">Belum ada data denda.</td>
+          <td colspan="3" class="muted">Belum ada data denda.</td>
         </tr>
         {% endfor %}
       </tbody>

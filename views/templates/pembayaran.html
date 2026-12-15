@@ -1,78 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Pembayaran - Sistem Rental Kendaraan{% endblock %}
-
+{% block title %}Pembayaran - Rental Kendaraan{% endblock %}
 {% block content %}
 <div class="page-header">
   <h1>Pembayaran Sewa</h1>
 </div>
 
-<div class="card">
-  <h2>Catat Pembayaran</h2>
-  <form action="/pembayaran/bayar" method="POST">
-    <div class="form-grid">
+<div class="grid-2">
+  <div class="card">
+    <h2>Catat Pembayaran</h2>
+    <form method="post" action="/pembayaran/bayar">
       <div class="form-group">
-        <label for="id_sewa">ID Sewa *</label>
-        {% if daftar_sewa %}
-        <select id="id_sewa" name="id_sewa" required>
-          <option value="">-- Pilih Transaksi Sewa --</option>
-          {% for s in daftar_sewa %}
-          <option value="{{ s.id }}">{{ s.id }} - {{ s.pelanggan.nama }} (Sisa: {{ s.sisa_tagihan() | rupiah }})</option>
-          {% endfor %}
-        </select>
-        {% else %}
-        <input type="text" id="id_sewa" name="id_sewa" placeholder="Contoh: S01" required />
-        {% endif %}
+        <label for="id_sewa">ID Sewa</label>
+        <input id="id_sewa" name="id_sewa" type="text" required>
       </div>
       <div class="form-group">
-        <label for="jumlah">Jumlah Bayar (Rp) *</label>
-        <input type="number" id="jumlah" name="jumlah" placeholder="500000" required />
+        <label for="jumlah">Jumlah Bayar (Rp)</label>
+        <input id="jumlah" name="jumlah" type="number" step="any" required>
       </div>
       <div class="form-group">
-        <label for="metode">Metode Pembayaran *</label>
+        <label for="metode">Metode Bayar</label>
         <select id="metode" name="metode" required>
-          <option value="tunai">Tunai</option>
-          <option value="transfer">Transfer</option>
-          <option value="qris">QRIS</option>
+          <option value="tunai">tunai</option>
+          <option value="transfer">transfer</option>
+          <option value="qris">qris</option>
         </select>
       </div>
       <div class="form-group">
         <label for="tgl_bayar">Tanggal Bayar (Opsional)</label>
-        <input type="date" id="tgl_bayar" name="tgl_bayar" />
+        <input id="tgl_bayar" name="tgl_bayar" type="date">
       </div>
-    </div>
-    <div class="mt-1">
       <button type="submit" class="btn btn-primary">Simpan Pembayaran</button>
-    </div>
-  </form>
-</div>
+    </form>
+  </div>
 
-<div class="card">
-  <h2>Riwayat Pembayaran</h2>
-  <div class="table-wrap">
+  <div class="card">
+    <h2>Daftar Pembayaran</h2>
     <table>
       <thead>
         <tr>
           <th>ID Bayar</th>
-          <th>Tanggal Bayar</th>
+          <th>Tanggal</th>
           <th>Metode</th>
           <th>Jumlah</th>
           <th>Struk</th>
         </tr>
       </thead>
       <tbody>
-        {% for b in daftar_pembayaran or [] %}
+        {% for b in daftar_pembayaran %}
+        {% set bid = b.id if b.id is defined else b.id_bayar %}
         <tr>
-          <td><strong>{{ b.id }}</strong></td>
+          <td>{{ bid }}</td>
           <td>{{ b.tgl_bayar | tanggal }}</td>
-          <td>{{ b.metode | upper }}</td>
+          <td>{{ b.metode }}</td>
           <td>{{ b.jumlah | rupiah }}</td>
-          <td>
-            <a href="/pembayaran/{{ b.id }}/struk" class="btn btn-secondary btn-sm">Lihat Struk</a>
-          </td>
+          <td><a class="btn btn-sm" href="/pembayaran/{{ bid }}/struk">Lihat Struk</a></td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="5" class="text-muted">Belum ada catatan pembayaran.</td>
+          <td colspan="5" class="muted">Belum ada data pembayaran.</td>
         </tr>
         {% endfor %}
       </tbody>

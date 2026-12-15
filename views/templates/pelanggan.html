@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Pelanggan - Rental Kendaraan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Data Pelanggan</h1>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Daftar Pelanggan Baru</h2>
+    <form method="post" action="/pelanggan/daftar">
+      <div class="form-group">
+        <label for="id_pelanggan">ID Pelanggan (Opsional)</label>
+        <input id="id_pelanggan" name="id_pelanggan" type="text" placeholder="Contoh: P01">
+      </div>
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input id="nama" name="nama" type="text" required>
+      </div>
+      <div class="form-group">
+        <label for="alamat">Alamat</label>
+        <input id="alamat" name="alamat" type="text" required>
+      </div>
+      <div class="form-group">
+        <label for="no_telepon">No. Telepon</label>
+        <input id="no_telepon" name="no_telepon" type="text" required>
+      </div>
+      <div class="form-group">
+        <label for="no_sim">No. SIM</label>
+        <input id="no_sim" name="no_sim" type="text" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Simpan Pelanggan</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Pelanggan</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama</th>
+          <th>No. Telepon</th>
+          <th>No. SIM</th>
+          <th>Alamat</th>
+          <th>Riwayat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in daftar_pelanggan %}
+        {% set pid = p.id if p.id is defined else p.id_pelanggan %}
+        <tr>
+          <td>{{ pid }}</td>
+          <td>{{ p.nama }}</td>
+          <td>{{ p.no_telepon }}</td>
+          <td>{{ p.no_sim }}</td>
+          <td>{{ p.alamat }}</td>
+          <td><a class="btn btn-sm" href="/pelanggan/{{ pid }}/riwayat">Riwayat</a></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="muted">Belum ada data pelanggan.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if daftar_sewa %}
+<div class="card" style="margin-top: 16px;">
+  <h2>Riwayat Sewa Pelanggan</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID Sewa</th>
+        <th>Kendaraan</th>
+        <th>Tanggal Ambil</th>
+        <th>Tanggal Kembali</th>
+        <th>Total</th>
+        <th>Sisa Tagihan</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in daftar_sewa %}
+      {% set sid = s.id if s.id is defined else s.id_sewa %}
+      {% set sst = (s.status or '') | lower %}
+      <tr>
+        <td>{{ sid }}</td>
+        <td>{{ s.kendaraan.plat_nomor if s.kendaraan else '-' }} - {{ s.kendaraan.merek if s.kendaraan else '' }}</td>
+        <td>{{ s.tgl_ambil | tanggal }}</td>
+        <td>{{ s.tgl_kembali | tanggal }}</td>
+        <td>{{ s.hitung_total() | rupiah }}</td>
+        <td>{{ s.sisa_tagihan() | rupiah }}</td>
+        <td><span class="badge badge-{{ sst }}">{{ s.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

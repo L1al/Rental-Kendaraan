@@ -2,8 +2,23 @@ from datetime import date, datetime
 from flask import render_template, request
 from views.base_view import BaseView
 
+BULAN_ID = {
+    1: "Jan",
+    2: "Feb",
+    3: "Mar",
+    4: "Apr",
+    5: "Mei",
+    6: "Jun",
+    7: "Jul",
+    8: "Agu",
+    9: "Sep",
+    10: "Okt",
+    11: "Nov",
+    12: "Des",
+}
 
-def _filter_rupiah(nilai) -> str:
+
+def format_rupiah(nilai) -> str:
     try:
         angka = int(round(float(nilai)))
     except (TypeError, ValueError):
@@ -11,36 +26,29 @@ def _filter_rupiah(nilai) -> str:
     return "Rp" + f"{angka:,}".replace(",", ".")
 
 
-def _filter_tanggal(nilai) -> str:
+def format_tanggal_web(nilai) -> str:
     if not nilai:
         return "-"
+    obj_tgl = None
     if isinstance(nilai, datetime):
-        tgl = nilai.date()
+        obj_tgl = nilai.date()
     elif isinstance(nilai, date):
-        tgl = nilai
-    elif isinstance(nilai, str):
-        teks = nilai.strip()[:10]
-        if not teks:
-            return "-"
-        try:
-            tgl = date.fromisoformat(teks)
-        except ValueError:
-            return nilai
+        obj_tgl = nilai
     else:
-        return str(nilai)
-
-    bulan_id = {
-        1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "Mei", 6: "Jun",
-        7: "Jul", 8: "Agu", 9: "Sep", 10: "Okt", 11: "Nov", 12: "Des",
-    }
-    return f"{tgl.day:02d} {bulan_id[tgl.month]} {tgl.year}"
+        teks = str(nilai)[:10]
+        try:
+            obj_tgl = datetime.strptime(teks, "%Y-%m-%d").date()
+        except ValueError:
+            return str(nilai)
+    nama_bulan = BULAN_ID.get(obj_tgl.month, f"{obj_tgl.month:02d}")
+    return f"{obj_tgl.day:02d} {nama_bulan} {obj_tgl.year}"
 
 
 class WebView(BaseView):
-    def __init__(self, app=None):
-        self.pesan: str | None = None
-        self.level: str = "success"
-        self.konteks: dict = {
+    def __init__(self):
+        self.pesan = None
+        self.level = None
+        self.konteks = {
             "daftar_kendaraan": [],
             "reservasi": None,
             "daftar_reservasi": [],
@@ -52,12 +60,6 @@ class WebView(BaseView):
             "daftar_perawatan": [],
             "laporan": {},
         }
-        if app is not None:
-            self.init_app(app)
-
-    def init_app(self, app) -> None:
-        app.jinja_env.filters["rupiah"] = _filter_rupiah
-        app.jinja_env.filters["tanggal"] = _filter_tanggal
 
     def tampilkan_pesan(self, pesan: str) -> None:
         teks = str(pesan)
@@ -65,11 +67,7 @@ class WebView(BaseView):
         self.level = "danger" if teks.startswith("Gagal:") else "success"
 
     def minta_input(self, label: str):
-        if label in request.form:
-            return request.form.get(label)
-        if label in request.args:
-            return request.args.get(label)
-        return None
+        return request.form.get(label)
 
     def tampilkan_daftar_kendaraan(self, daftar: list) -> None:
         self.konteks["daftar_kendaraan"] = daftar or []
@@ -102,7 +100,7 @@ class WebView(BaseView):
         self.konteks["laporan"] = data or {}
 
     def render(self, nama_template: str):
-        payload = dict(self.konteks)
-        payload["pesan"] = self.pesan
-        payload["level"] = self.level
-        return render_template(nama_template, **payload)
+        data_render = dict(self.konteks)
+        data_render["pesan"] = self.pesan
+        data_render["level"] = self.level
+        return render_template(nama_template, **data_render)
