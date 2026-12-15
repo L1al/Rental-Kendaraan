@@ -54,7 +54,10 @@ class SewaController(BaseController):
             self.repo_sewa.ubah(sewa)
             self.repo_kendaraan.ubah(sewa.kendaraan)
             if denda is not None and self.repo_denda is not None:
-                self.repo_denda.tambah(denda)
+                if hasattr(self.repo_denda, "simpan_dengan_sewa"):
+                    self.repo_denda.simpan_dengan_sewa(denda, sewa.id)
+                else:
+                    self.repo_denda.tambah(denda)
 
             if denda is not None:
                 denda_teks = f"Denda {format_rupiah(denda.nominal)}"
