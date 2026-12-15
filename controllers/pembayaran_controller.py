@@ -1,85 +1,64 @@
-from datetime import date
+from controllers.base_controller import BaseController, format_rupiah
 
 
-def format_rupiah(nilai):
-    return f"Rp{float(nilai):,.0f}".replace(",", ".")
+class PembayaranController(BaseController):
+    """Mengatur pencatatan pembayaran, cetak struk, dan daftar pembayaran."""
 
-
-class PembayaranController:
-    def __init__(self, repo_pembayaran, repo_sewa, view):
-        self.repo_pembayaran = repo_pembayaran
+    def __init__(self, repo_sewa, repo_pembayaran, view):
+        super().__init__(view)
         self.repo_sewa = repo_sewa
-        self.view = view
+        self.repo_pembayaran = repo_pembayaran
 
-    @staticmethod
-    def _bersihkan_teks(nilai):
-        return nilai.strip() if isinstance(nilai, str) else ""
-
-    @staticmethod
-    def _parse_tanggal(nilai, default=None):
-        if nilai is None or (isinstance(nilai, str) and not nilai.strip()):
-            return default
-        if isinstance(nilai, date):
-            return nilai
-        if isinstance(nilai, str):
-            try:
-                return date.fromisoformat(nilai.strip())
-            except ValueError as exc:
-                raise ValueError("Format tanggal harus YYYY-MM-DD") from exc
-        raise ValueError("Format tanggal tidak valid")
-
-    @staticmethod
-    def _generate_id_otomatis(repo, awalan="BYR"):
-        angka_terbesar = 0
-        if repo is not None:
-            for item in repo.semua():
-                id_str = str(
-                    getattr(item, "id", "") or getattr(item, "id_bayar", "")
-                )
-                if id_str.startswith(awalan):
-                    bagian_angka = id_str[len(awalan) :]
-                    if bagian_angka.isdigit():
-                        angka_terbesar = max(angka_terbesar, int(bagian_angka))
-        return f"{awalan}{angka_terbesar + 1:02d}"
-
-    def proses_pembayaran(
-        self, id_sewa, jumlah, metode, id_bayar=None, tgl_bayar=None
-    ):
+    def bayar(self, id_sewa, jumlah, metode, tgl_bayar=None, id_bayar=None):
         try:
             id_s = self._bersihkan_teks(id_sewa)
+            nominal = self._parse_float(jumlah, "Jumlah pembayaran")
+            metode_bersih = self._bersihkan_teks(metode)
+            tanggal_bayar = self._parse_tanggal(tgl_bayar, default=None)
+
             id_b_input = self._bersihkan_teks(id_bayar)
             id_b = (
                 id_b_input
                 if id_b_input
-                else self._generate_id_otomatis(self.repo_pembayaran, "BYR")
+                else self._generate_id_otomatis(self.repo_pembayaran, "B")
             )
-            metode_bersih = self._bersihkan_teks(metode)
-            tanggal_bayar = self._parse_tanggal(tgl_bayar, default=date.today())
 
             sewa = self.repo_sewa.cari(id_s)
             pembayaran = sewa.catat_pembayaran(
-                id_b, jumlah, metode_bersih, tanggal_bayar
+                id_bayar=id_b,
+                jumlah=nominal,
+                metode=metode_bersih,
+                tgl_bayar=tanggal_bayar,
             )
 
             self.repo_pembayaran.tambah(pembayaran)
             self.repo_sewa.ubah(sewa)
 
-            self.view.tampilkan_pesan(
-                f"Pembayaran {pembayaran.id} berhasil ({format_rupiah(pembayaran.jumlah)})"
+            self._pesan_sukses(
+                f"Pembayaran {format_rupiah(pembayaran.jumlah)} berhasil dicatat"
             )
-            if hasattr(self.view, "tampilkan_pesan"):
-                self.view.tampilkan_pesan(pembayaran.buat_struk())
+            self.view.tampilkan_struk(pembayaran.buat_struk())
             return pembayaran
         except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+            self._pesan_gagal(e)
+            return None
+
+    def cetak_struk(self, id_bayar):
+        try:
+            id_b = self._bersihkan_teks(id_bayar)
+            pembayaran = self.repo_pembayaran.cari(id_b)
+            teks = pembayaran.buat_struk()
+            self.view.tampilkan_struk(teks)
+            return teks
+        except ValueError as e:
+            self._pesan_gagal(e)
             return None
 
     def lihat_pembayaran(self):
         try:
             daftar = self.repo_pembayaran.semua()
-            if hasattr(self.view, "tampilkan_daftar_pembayaran"):
-                self.view.tampilkan_daftar_pembayaran(daftar)
+            self.view.tampilkan_daftar_pembayaran(daftar)
             return daftar
         except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
+            self._pesan_gagal(e)
             return []
