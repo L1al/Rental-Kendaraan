@@ -3,22 +3,22 @@ from collections import Counter
 
 
 class BaseRepository(ABC):
-    """Abstraksi penyimpanan data. Bisa diganti SQLite/JSON tanpa mengubah Controller."""[cite: 2, 3]
+    """Abstraksi penyimpanan data. Bisa diganti SQLite/JSON tanpa mengubah Controller."""
 
     @abstractmethod
-    def tambah(self, objek): ...[cite: 2, 3]
+    def tambah(self, objek): ...
 
     @abstractmethod
-    def cari(self, id_objek): ...[cite: 2, 3]
+    def cari(self, id_objek): ...
 
     @abstractmethod
-    def semua(self): ...[cite: 2, 3]
+    def semua(self): ...
 
     @abstractmethod
-    def ubah(self, objek): ...[cite: 2, 3]
+    def ubah(self, objek): ...
 
     @abstractmethod
-    def hapus(self, id_objek): ...[cite: 2, 3]
+    def hapus(self, id_objek): ...
 
 
 class InMemoryRepository(BaseRepository):
