@@ -20,30 +20,17 @@ from models.repository import (
     ReservasiRepository,
     SewaRepository,
 )
+from models.Sql_repository import (
+    SQLiteDendaRepository,
+    SQLiteKendaraanRepository,
+    SQLitePelangganRepository,
+    SQLitePembayaranRepository,
+    SQLitePerawatanRepository,
+    SQLiteReservasiRepository,
+    SQLiteSewaRepository,
+    seed_data_awal,
+)
 from views.web_view import WebView
-
-try:
-    from models.sqlite_repository import (
-        SQLiteDendaRepository,
-        SQLiteKendaraanRepository,
-        SQLitePelangganRepository,
-        SQLitePembayaranRepository,
-        SQLitePerawatanRepository,
-        SQLiteReservasiRepository,
-        SQLiteSewaRepository,
-        seed_data_awal,
-    )
-except ImportError:
-    from Sql_repository import (
-        SQLiteDendaRepository,
-        SQLiteKendaraanRepository,
-        SQLitePelangganRepository,
-        SQLitePembayaranRepository,
-        SQLitePerawatanRepository,
-        SQLiteReservasiRepository,
-        SQLiteSewaRepository,
-        seed_data_awal,
-    )
 
 
 def buat_repositori(gunakan_sqlite=True, db_path="rental_kendaraan.db"):
@@ -287,135 +274,4 @@ def create_app(gunakan_sqlite=True, db_path="rental_kendaraan.db"):
     def proses_sewa():
         form = request.form
         sc.proses_sewa(
-            id_reservasi=form.get("id_reservasi", ""),
-            pegawai_nama=form.get("pegawai_nama", ""),
-            tgl_ambil=form.get("tgl_ambil") or None,
-        )
-        _flash_dari_view()
-        return redirect(url_for("daftar_sewa"))
-
-    @app.post("/sewa/<id_sewa>/kembali")
-    def proses_pengembalian(id_sewa):
-        tgl_kembali = request.form.get("tgl_kembali") or None
-        sc.proses_pengembalian(id_sewa, tgl_kembali=tgl_kembali)
-        _flash_dari_view()
-        return redirect(url_for("daftar_sewa"))
-
-    @app.get("/pembayaran")
-    def daftar_pembayaran():
-        byc.lihat_pembayaran()
-        view.tampilkan_daftar_sewa(repos["sewa"].semua())
-        return _render_aman("pembayaran.html")
-
-    @app.post("/pembayaran/bayar")
-    def bayar():
-        form = request.form
-        pembayaran = byc.bayar(
-            id_sewa=form.get("id_sewa", ""),
-            jumlah=form.get("jumlah", ""),
-            metode=form.get("metode", ""),
-            tgl_bayar=form.get("tgl_bayar") or None,
-        )
-        _flash_dari_view()
-        if pembayaran is not None:
-            return redirect(url_for("cetak_struk", id_bayar=pembayaran.id))
-        return redirect(url_for("daftar_pembayaran"))
-
-    @app.get("/pembayaran/<id_bayar>/struk")
-    def cetak_struk(id_bayar):
-        byc.cetak_struk(id_bayar)
-        return _render_aman("struk.html")
-
-    @app.get("/perawatan")
-    def daftar_perawatan():
-        prc.lihat_perawatan()
-        view.tampilkan_daftar_kendaraan(repos["kendaraan"].semua())
-        return _render_aman(
-            "perawatan.html",
-            template_fallback="kendaraan.html",
-            html_fallback="""
-            {% extends "base.html" %}
-            {% block title %}Perawatan Kendaraan - Sistem Rental Kendaraan{% endblock %}
-            {% block content %}
-            <div class="page-header"><h1>Perawatan Kendaraan</h1></div>
-            <div class="card">
-              <h2>Catat Perawatan</h2>
-              <form action="/perawatan/catat" method="POST">
-                <div class="form-grid">
-                  <div class="form-group"><label>ID Kendaraan *</label><input type="text" name="id_kendaraan" placeholder="K01" required /></div>
-                  <div class="form-group"><label>Tanggal *</label><input type="date" name="tanggal" required /></div>
-                  <div class="form-group"><label>Jenis Perawatan *</label><input type="text" name="jenis" placeholder="Ganti Oli" required /></div>
-                  <div class="form-group"><label>Biaya (Rp) *</label><input type="number" name="biaya" placeholder="150000" required /></div>
-                </div>
-                <div class="mt-1"><button type="submit" class="btn btn-primary">Catat Perawatan</button></div>
-              </form>
-            </div>
-            <div class="card">
-              <h2>Kendaraan dalam Perawatan</h2>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>ID</th><th>Plat</th><th>Merek</th><th>Status</th><th>Aksi</th></tr></thead>
-                  <tbody>
-                    {% for k in daftar_kendaraan or [] %}
-                      {% if k.status == 'perawatan' %}
-                      <tr>
-                        <td>{{ k.id }}</td><td>{{ k.plat_nomor }}</td><td>{{ k.merek }}</td>
-                        <td><span class="badge badge-{{ k.status }}">{{ k.status }}</span></td>
-                        <td>
-                          <form action="/perawatan/{{ k.id }}/selesai" method="POST">
-                            <button type="submit" class="btn btn-primary btn-sm">Selesai Perawatan</button>
-                          </form>
-                        </td>
-                      </tr>
-                      {% endif %}
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div class="card">
-              <h2>Riwayat Perawatan</h2>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>ID</th><th>Kendaraan</th><th>Tanggal</th><th>Jenis</th><th>Biaya</th></tr></thead>
-                  <tbody>
-                    {% for m in daftar_perawatan or [] %}
-                    <tr>
-                      <td>{{ m.id }}</td><td>{{ m.id_kendaraan or '-' }}</td><td>{{ m.tanggal | tanggal }}</td><td>{{ m.jenis }}</td><td>{{ m.biaya | rupiah }}</td>
-                    </tr>
-                    {% else %}
-                    <tr><td colspan="5" class="text-muted">Belum ada data perawatan.</td></tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            {% endblock %}
-            """,
-        )
-
-    @app.post("/perawatan/catat")
-    def catat_perawatan():
-        form = request.form
-        prc.catat(
-            id_kendaraan=form.get("id_kendaraan", ""),
-            tanggal=form.get("tanggal") or None,
-            jenis=form.get("jenis", ""),
-            biaya=form.get("biaya", ""),
-        )
-        _flash_dari_view()
-        return redirect(url_for("daftar_perawatan"))
-
-    @app.post("/perawatan/<id_kendaraan>/selesai")
-    def selesai_perawatan(id_kendaraan):
-        prc.selesai_perawatan(id_kendaraan)
-        _flash_dari_view()
-        return redirect(url_for("daftar_perawatan"))
-
-    return app
-
-
-app = create_app(gunakan_sqlite=True)
-
-if __name__ == "__main__":
-    app.run(debug=True)
+            id_reservasi=form.get
