@@ -1,85 +1,79 @@
 from datetime import date
 
-from models.reservasi import Reservasi
 
+class Reservasi:
+    """Association: Reservasi dibuat oleh Pelanggan dan memesan Kendaraan."""
 
-def format_rupiah(nilai):
-    return f"Rp{float(nilai):,.0f}".replace(",", ".")
+    def __init__(self, id_reservasi, pelanggan, kendaraan, tgl_mulai, tgl_selesai):
+        if not id_reservasi or not str(id_reservasi).strip():
+            raise ValueError("ID reservasi tidak boleh kosong")
+        if pelanggan is None:
+            raise ValueError("Pelanggan wajib diisi")
+        if kendaraan is None:
+            raise ValueError("Kendaraan wajib diisi")
+        if not isinstance(tgl_mulai, date) or not isinstance(tgl_selesai, date):
+            raise ValueError("Tanggal mulai dan tanggal selesai harus berupa objek date")
+        if tgl_selesai < tgl_mulai:
+            raise ValueError("Tanggal selesai tidak boleh lebih awal dari tanggal mulai")
+        if not kendaraan.cek_ketersediaan():
+            raise ValueError(f"Kendaraan {kendaraan.plat_nomor} sedang tidak tersedia")
 
+        self.__id_reservasi = str(id_reservasi).strip()
+        self.__pelanggan = pelanggan
+        self.__kendaraan = kendaraan
+        self.__tgl_pesan = date.today()
+        self.__tgl_mulai = tgl_mulai
+        self.__tgl_selesai = tgl_selesai
+        self.__status = "aktif"
 
-class ReservasiController:
-    def __init__(self, repo_reservasi, repo_pelanggan, repo_kendaraan, view):
-        self.repo_reservasi = repo_reservasi
-        self.repo_pelanggan = repo_pelanggan
-        self.repo_kendaraan = repo_kendaraan
-        self.view = view
+        if hasattr(self.__pelanggan, "tambah_reservasi"):
+            self.__pelanggan.tambah_reservasi(self)
 
-    @staticmethod
-    def _bersihkan_teks(nilai):
-        return nilai.strip() if isinstance(nilai, str) else ""
+    @property
+    def id(self):
+        return self.__id_reservasi
 
-    @staticmethod
-    def _parse_tanggal(nilai):
-        if isinstance(nilai, date):
-            return nilai
-        if isinstance(nilai, str):
-            try:
-                return date.fromisoformat(nilai.strip())
-            except ValueError as exc:
-                raise ValueError("Format tanggal harus YYYY-MM-DD") from exc
-        raise ValueError("Format tanggal tidak valid")
+    @property
+    def id_reservasi(self):
+        return self.__id_reservasi
 
-    def buat_reservasi(
-        self, id_reservasi, id_pelanggan, id_kendaraan, tgl_mulai, tgl_selesai
-    ):
-        try:
-            id_res = self._bersihkan_teks(id_reservasi)
-            id_pel = self._bersihkan_teks(id_pelanggan)
-            id_kend = self._bersihkan_teks(id_kendaraan)
-            tanggal_mulai = self._parse_tanggal(tgl_mulai)
-            tanggal_selesai = self._parse_tanggal(tgl_selesai)
+    @property
+    def pelanggan(self):
+        return self.__pelanggan
 
-            pelanggan = self.repo_pelanggan.cari(id_pel)
-            kendaraan = self.repo_kendaraan.cari(id_kend)
+    @property
+    def kendaraan(self):
+        return self.__kendaraan
 
-            reservasi = Reservasi(
-                id_res, pelanggan, kendaraan, tanggal_mulai, tanggal_selesai
-            )
-            self.repo_reservasi.tambah(reservasi)
-            if hasattr(self.repo_pelanggan, "ubah"):
-                self.repo_pelanggan.ubah(pelanggan)
+    @property
+    def tgl_pesan(self):
+        return self.__tgl_pesan
 
-            estimasi_rp = format_rupiah(reservasi.estimasi_biaya())
-            self.view.tampilkan_pesan(
-                f"Reservasi {reservasi.id} berhasil dibuat. Estimasi {estimasi_rp}"
-            )
-            if hasattr(self.view, "tampilkan_reservasi"):
-                self.view.tampilkan_reservasi(reservasi)
-            return reservasi
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
-            return None
+    @property
+    def tgl_mulai(self):
+        return self.__tgl_mulai
 
-    def lihat_reservasi(self):
-        try:
-            daftar = self.repo_reservasi.semua()
-            if hasattr(self.view, "tampilkan_daftar_reservasi"):
-                self.view.tampilkan_daftar_reservasi(daftar)
-            return daftar
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
-            return []
+    @property
+    def tgl_selesai(self):
+        return self.__tgl_selesai
 
-    def batalkan_reservasi(self, id_reservasi):
-        try:
-            id_res = self._bersihkan_teks(id_reservasi)
-            reservasi = self.repo_reservasi.cari(id_res)
-            reservasi.batalkan()
-            self.repo_reservasi.ubah(reservasi)
-            self.view.tampilkan_pesan(f"Reservasi {reservasi.id} berhasil dibatalkan")
-            if hasattr(self.view, "tampilkan_reservasi"):
-                self.view.tampilkan_reservasi(reservasi)
-            return reservasi
-        except ValueError as e:
-            self.view.tampilkan_pesan(f"Gagal: {e}")
-            return None
+    @property
+    def status(self):
+        return self.__status
+
+    @property
+    def jumlah_hari(self):
+        return (self.__tgl_selesai - self.__tgl_mulai).days + 1
+
+    def estimasi_biaya(self):
+        return float(self.__kendaraan.hitung_tarif(self.jumlah_hari))
+
+    def tandai_disewa(self):
+        if self.__status != "aktif":
+            raise ValueError("Hanya reservasi aktif yang dapat diproses menjadi sewa")
+        self.__status = "disewa"
+
+    def batalkan(self):
+        if self.__status != "aktif":
+            raise ValueError("Hanya reservasi aktif yang dapat dibatalkan")
+        self.__status = "dibatalkan"
